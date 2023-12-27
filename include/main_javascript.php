@@ -35,8 +35,8 @@ function init()
     return Math.max(BODY.scrollHeight, BODY.offsetHeight,
                     html.clientHeight, html.scrollHeight, html.offsetHeight);
   }
-  sessionId = <?php echo "\"" . js_escape($SESSION_ID) . "\";";  ?>;
-  userAgent = <?php echo "\"" . js_escape($_SERVER['HTTP_USER_AGENT']) . "\""; ?>;
+  sessionId = window.juph.sessionId;
+  userAgent = window.juph.userAgent;
   juffImg.init();
   MultiPane.init();
   MultiPane.registerPopulator("Search", SearchPane);
