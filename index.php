@@ -149,9 +149,7 @@ window.juph.userAgent = <?php echo "\"" . js_escape($_SERVER['HTTP_USER_AGENT'])
 <script type="text/javascript">
 <?php require_once('js/main.js'); ?>
 </script>
-<style type="text/css">
-<?php require_once('include/main_css.css'); ?>
-</style>
+<link rel="stylesheet" href="css/main.css" media="screen">
 </head>
 <body>
 <?php require_once('include/main_body.php'); ?>
