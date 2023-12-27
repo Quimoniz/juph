@@ -147,7 +147,7 @@ window.juph.sessionId = <?php echo "\"" . js_escape($SESSION_ID) . "\";";  ?>;
 window.juph.userAgent = <?php echo "\"" . js_escape($_SERVER['HTTP_USER_AGENT']) . "\""; ?>;
 </script>
 <script type="text/javascript">
-<?php require_once('include/main_javascript.php'); ?>
+<?php require_once('js/main.js'); ?>
 </script>
 <style type="text/css">
 <?php require_once('include/main_css.css'); ?>
