@@ -843,8 +843,7 @@ function PlaylistClass()
           }
         }
         audioPlayer.play();
-        removeChilds(audioCaption);
-        audioCaption.appendChild(document.createTextNode(this.tracks[this.offset].beautifiedName));
+        this.setTitleAudioCaption(this.tracks[this.offset].beautifiedName);
         this.scrollTo(this.offset);
         this.previousId = this.tracks[this.offset].id;
       }
@@ -852,6 +851,12 @@ function PlaylistClass()
     {
       alert(exc);
     }
+  }
+  this.setTitleAudioCaption = function(newAudioCaption)
+  {
+    removeChilds(audioCaption);
+    audioCaption.appendChild(document.createTextNode(newAudioCaption));
+    document.title = newAudioCaption + " - JUPH";
   }
   this.advance = function(direction)
   {
@@ -925,9 +930,10 @@ function PlaylistClass()
   }
   this.loadTrackInformation = function(trackId)
   {
+    var selfReference = this;
     var req = new XMLHttpRequest();
     req.open("GET", "?ajax&file_info=" + trackId);
-    req.addEventListener("load", function(evtObj) {
+    req.addEventListener("load", (evtObj) => {
       var response = undefined;
       try
       {
@@ -938,10 +944,9 @@ function PlaylistClass()
       }
       if(response)
       {
-        if(response["trackname"])
+        if(response["trackname"] )
         {
-          removeChilds(audioCaption);
-          audioCaption.appendChild(document.createTextNode(response.trackname));
+          selfReference.setTitleAudioCaption(response.trackname);
         }
         removeChilds(audioSubcaption);
         var relevantTags = ["ALBUM", "ARTIST"]
