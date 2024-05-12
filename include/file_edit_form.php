@@ -5,14 +5,12 @@ if(isset($_GET['file_edit_form']))
     $file_id = (int) $_GET['file_edit_form'];
     $file_data = file_info($file_id, TRUE);
 ?>
-<!DOCTYPE html5>
+<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf8" />
 <title>juph file editor</title>
-<style type="text/css">
-<?php require_once('include/main_css.css'); ?>
-</style>
+<link rel="stylesheet" href="css/main.css" />
 <body>
 <form method="POST" action="?put_file_info" enctype="multipart/form-data">
 <h2 class="editmenu_heading">File specific data</h2>

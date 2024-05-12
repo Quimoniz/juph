@@ -136,7 +136,7 @@ if($need_scan_music_dir)
 
 //step 4, present audio player
 ?>
-<!DOCTYPE html5>
+<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf8" />
@@ -146,9 +146,7 @@ window.juph = new Object();
 window.juph.sessionId = <?php echo "\"" . js_escape($SESSION_ID) . "\";";  ?>;
 window.juph.userAgent = <?php echo "\"" . js_escape($_SERVER['HTTP_USER_AGENT']) . "\""; ?>;
 </script>
-<script type="text/javascript">
-<?php require_once('js/main.js'); ?>
-</script>
+<script type="text/javascript" src="js/main.js"></script>
 <link rel="stylesheet" href="css/main.css" media="screen">
 </head>
 <body>

@@ -118,7 +118,7 @@ if(isset($_POST['pwd']) && $CONFIG_VAR['ADMIN_PWD'] === $_POST['pwd'])
     }
 } else {
 ?>
-<!DOCTYPE html5>
+<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf8" />

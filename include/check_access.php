@@ -50,7 +50,7 @@ if($access_granted)
     } else
     {
 ?>
-<!DOCTYPE html5>
+<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf8" />
