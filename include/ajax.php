@@ -250,6 +250,11 @@ if(isset($_GET['matching_tracks']))
     }
 } else if(isset($_GET['request_track']))
 {
+    // For chunked data (206 Partial Content):
+    $CHUNK_SIZE = 2000000;
+    $MAX_FILE_TRANSFER = 20000000;
+
+
     $target_id = (int) $_GET['request_track'];
     if(0 < $target_id && 9223372036854776000 > $target_id)
     {
@@ -272,8 +277,6 @@ if(isset($_GET['matching_tracks']))
                 $file_start = 0;
                 $file_end = -1;
                 $file_filesize = filesize($result_path);
-                $CHUNK_SIZE = 2000000;
-                $MAX_FILE_TRANSFER = 20000000;
                 if(isset($_SERVER['HTTP_RANGE']))
                 {
                     preg_match('/bytes=([0-9]+)-([0-9]+)?/', $_SERVER['HTTP_RANGE'], $byte_matches);
@@ -333,6 +336,7 @@ if(isset($_GET['matching_tracks']))
                         client_error('416 Requested range not satisfiable');
                     }
                 } else {
+                    // From PHP's documentation:
                     // "If you just want to get the contents of a file into a string,
                     //  use file_get_contents() as it has much better performance
                     //  than the code above." - documentation from fread()
@@ -343,10 +347,31 @@ if(isset($_GET['matching_tracks']))
                     //echo  file_get_contents($result_path);
                     $file_offset = 0;
                     $file_handle = fopen($result_path, 'r');
-                    header('Content-Length: ' . $file_filesize);
-                    while($file_offset < $file_filesize)
+                    $chunk_index = 0;
+                    for(; $file_offset < $file_filesize; $chunk_index++)
                     {
-                        echo fread($file_handle, $CHUNK_SIZE);
+                        $chunk_body = @fread($file_handle, $CHUNK_SIZE);
+
+                        if(false === $chunk_body)
+                        {
+                            if(0 === $chunk_index)
+                            {
+                                server_error('I/O error when trying to read the file');
+                            }
+                            // else: if we get an I/O error on a subsequent chunk
+                            //   we can't deal with it using standard http
+                            //   (as we are using content-length headerfield)
+                            //   so we leave it up to the client to guess what is
+                            //   to be done with the incomplete http response
+
+                            break;
+                        }
+
+                        if(0 === $chunk_index)
+                        {
+                            header('Content-Length: ' . $file_filesize);
+                        }
+                        echo $chunk_body;
                         $file_offset += $CHUNK_SIZE;
                     }
                     fclose($file_handle);
