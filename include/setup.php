@@ -81,6 +81,7 @@ if(isset($_POST['pwd']) && $CONFIG_VAR['ADMIN_PWD'] === $_POST['pwd'])
         $CONFIG_VAR['DB_USER'] = $_POST['db_user'];
         $CONFIG_VAR['DB_PWD'] = $_POST['db_pwd'];
         $CONFIG_VAR['MUSIC_DIR_ROOT'] = $_POST['music_dir_root'];
+        $CONFIG_VAR['YT_DLP_DOWNLOAD_REGISTRY'] = $_POST['yt_dlp_download_registry'];
         $CONFIG_VAR['ACCESS_PWD'] = $_POST['access_pwd_param'];
         if(!class_exists('mysqli'))
         {
@@ -112,6 +113,7 @@ if(isset($_POST['pwd']) && $CONFIG_VAR['ADMIN_PWD'] === $_POST['pwd'])
         echo "<label for=\"db_user\">Database user:</label><input type=\"text\" id=\"db_user\" name=\"db_user\" size=\"25\"/><br/>\n";
         echo "<label for=\"db_pwd\">Database password:</label><input type=\"text\" id=\"db_pwd\" name=\"db_pwd\" size=\"25\"/><br/>\n";
         echo "<label for=\"music_dir_root\">Music dir root:</label><input type=\"text\" id=\"music_dir_root\" name=\"music_dir_root\" size=\"25\"/><br/>\n";
+        echo "<label for=\"yt_dlp_download_registry\">Database password:</label><input type=\"text\" id=\"yt_dlp_download_registry\" name=\"yt_dlp_download_registry\" size=\"25\"/><br/>\n";
         echo "<label for=\"access_pwd_param\">Access password:</label><input type=\"text\" id=\"access_pwd_param\" name=\"access_pwd_param\" size=\"25\"/><br/>\n";
         echo "<input type=\"submit\" />";
         echo "</form>\n";

@@ -336,6 +336,54 @@ body {
 .options_element_selected {
   background-color: #a0d642;
 }
+.options_button {
+  width: 50px;
+  min-height: 50px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+.download_form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+}
+.download_form button {
+  justify-self: start;
+}
+.download_status {
+  margin: 0;
+}
+.download_status:empty {
+  display: none;
+}
+.download_list_heading,
+.download_entry h4 {
+  margin: 8px 0 0;
+}
+.download_details {
+  margin: 4px 0;
+}
+.download_entry h4,
+.download_url,
+.download_summary {
+  overflow-wrap: anywhere;
+}
+.download_summary {
+  margin: 8px 0 4px;
+}
+.download_log_details {
+  margin-bottom: 8px;
+}
+.download_log {
+  max-height: 16em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 #img_search {
   margin: 10px 10px 0px 0px;
 }

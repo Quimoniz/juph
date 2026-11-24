@@ -43,6 +43,7 @@ function init()
   MultiPane.registerPopulator("Configuration", ConfigurationPane);
   MultiPane.registerPopulator("Menu", MenuPane);
   MultiPane.registerPopulator("Radio", RadioPane);
+  MultiPane.registerPopulator("DL", DownloadPane);
 
   //initialize Playlist with previous session's playlist
   playlistObj.fetchSessionPlaylist();
@@ -77,17 +78,24 @@ var MultiPane = {
     MultiPane.populatorArr.push(curPop);
 
     var elementDiv = advancedCreateElement("div", MultiPane.optionsWrapper, "options_element");
-    var newImg = document.createElement("img");
-    newImg.setAttribute("width", curPop.icon.width);
-    newImg.setAttribute("height", curPop.icon.height);
-    newImg.setAttribute("src", curPop.icon.src);
-    if(curPop.icon.idName) newImg.setAttribute("id", curPop.icon.idName);
-    if(curPop.icon.className) newImg.setAttribute("class", curPop.icon.className);
-    if(curPop.icon.title) newImg.setAttribute("title", curPop.icon.title);
-    newImg = elementDiv.appendChild(newImg);
     MultiPane.populatorIcons.push(elementDiv);
-
-    newImg.addEventListener("click", function(selectedName) { return function() { MultiPane.select(selectedName) }; }(populatorName));
+    var control;
+    if(curPop.icon)
+    {
+      control = advancedCreateElement("img", elementDiv);
+      control.setAttribute("width", curPop.icon.width);
+      control.setAttribute("height", curPop.icon.height);
+      control.setAttribute("src", curPop.icon.src);
+      if(curPop.icon.idName) control.setAttribute("id", curPop.icon.idName);
+      if(curPop.icon.className) control.setAttribute("class", curPop.icon.className);
+      if(curPop.icon.title) control.setAttribute("title", curPop.icon.title);
+    } else
+    {
+      control = advancedCreateElement("button", elementDiv, "options_button", undefined, populatorName);
+      control.type = "button";
+      control.title = curPop.title;
+    }
+    control.addEventListener("click", function() { MultiPane.select(populatorName); });
 
     if(1 == MultiPane.populatorNames.length && -1 == MultiPane.selectedIndex)
     {
@@ -289,6 +297,160 @@ function RadioPane()
         audioPlayer.setAttribute("src", "https://klassikr.streamabc.net/klassikradio-simulcast-mp3-mq?sABC=5oq1r14o%230%234ro365069486n29r5oo7n8ps8456q010%237Qvtvgny");
         audioPlayer.play();
       });
+  };
+}
+
+function DownloadPane()
+{
+  this.title = "Download";
+  var form;
+  var downloadList;
+  var listStatus;
+  var lastDownloads;
+  var logPanels = new Map();
+  var polling;
+  var timer;
+
+  async function refreshDownloads(poll)
+  {
+    try
+    {
+      var response = await fetch("?ajax&download_status", { signal: poll.signal });
+      var result = await response.json();
+      if(poll.signal.aborted) return;
+      if(!response.ok || !result.success)
+      {
+        throw new Error(result.failure_reason || "Could not load downloads.");
+      }
+
+      listStatus.textContent = result.downloads.length ? "" : "No recent downloads.";
+      var snapshot = JSON.stringify(result.downloads);
+      if(snapshot !== lastDownloads)
+      {
+        var nextLogPanels = new Map();
+        removeChilds(downloadList);
+        result.downloads.forEach(function(download) {
+          var entry = advancedCreateElement("section", downloadList, "download_entry");
+          advancedCreateElement("h4", entry, undefined, undefined, download.name || "Unknown title");
+          var startedAt = download.started_at ? new Date(download.started_at * 1000) : null;
+          var timeLabel = startedAt ? startedAt.toLocaleString() : "Start time unavailable";
+          var details = advancedCreateElement("p", entry, "download_details");
+          if(startedAt)
+          {
+            var time = advancedCreateElement("time", details, undefined, undefined, timeLabel);
+            time.dateTime = startedAt.toISOString();
+          } else
+          {
+            details.appendChild(document.createTextNode(timeLabel));
+          }
+          details.appendChild(document.createTextNode(" · " + download.status));
+          if(/^https?:\/\//i.test(download.url))
+          {
+            var link = advancedCreateElement("a", entry, "download_url", undefined, download.url);
+            link.href = download.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          }
+          advancedCreateElement("p", entry, "download_summary", undefined, download.summary || download.status);
+
+          var panel = logPanels.get(download.id);
+          if(panel)
+          {
+            entry.appendChild(panel);
+          } else
+          {
+            panel = advancedCreateElement("details", entry, "download_log_details");
+            advancedCreateElement("summary", panel, undefined, undefined, "Recent log output");
+            advancedCreateElement("pre", panel, "download_log");
+          }
+          var log = panel.lastElementChild;
+          var logText = download.log || "Waiting for log output…";
+          if(log.textContent !== logText)
+          {
+            var scrollTop = log.scrollTop;
+            log.textContent = logText;
+            log.scrollTop = scrollTop;
+          }
+          nextLogPanels.set(download.id, panel);
+        });
+        logPanels = nextLogPanels;
+        lastDownloads = snapshot;
+      }
+    } catch(error)
+    {
+      if(!poll.signal.aborted)
+      {
+        listStatus.textContent = error.message || "Could not load downloads.";
+      }
+    } finally
+    {
+      if(!poll.signal.aborted)
+      {
+        timer = setTimeout(function() { refreshDownloads(poll); }, 5000);
+      }
+    }
+  }
+
+  this.fini = function() {
+    polling.abort();
+    clearTimeout(timer);
+  };
+
+  this.init = function(parentEle) {
+    polling = new AbortController();
+    if(form)
+    {
+      parentEle.appendChild(form);
+      refreshDownloads(polling);
+      return;
+    }
+
+    form = advancedCreateElement("form", parentEle, "download_form");
+    var label = advancedCreateElement("label", form, undefined, undefined, "Video or playlist URL");
+    label.htmlFor = "download_url";
+    var url = advancedCreateElement("input", form);
+    url.id = "download_url";
+    url.type = "url";
+    url.required = true;
+    var submit = advancedCreateElement("button", form, undefined, undefined, "Start download");
+    submit.type = "submit";
+    var status = advancedCreateElement("p", form, "download_status");
+    status.setAttribute("role", "status");
+    advancedCreateElement("h3", form, "download_list_heading", undefined, "Downloads");
+    listStatus = advancedCreateElement("p", form, "download_status", undefined, "Loading downloads…");
+    listStatus.setAttribute("role", "status");
+    downloadList = advancedCreateElement("div", form, "download_list");
+    refreshDownloads(polling);
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+      if(submit.disabled) return;
+
+      submit.disabled = true;
+      status.textContent = "Starting download…";
+      try
+      {
+        var response = await fetch("?ajax&start_download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url.value.trim() })
+        });
+        var result = await response.json();
+        if(response.ok && result.success)
+        {
+          status.textContent = "Download started in the background.";
+        } else
+        {
+          status.textContent = result.failure_reason || "Could not start the download.";
+        }
+      } catch(error)
+      {
+        status.textContent = "Could not confirm that the download started.";
+      } finally
+      {
+        submit.disabled = false;
+      }
+    });
   };
 }
 
@@ -1662,8 +1824,8 @@ function beautifySongName(filename)
 }
 function handle_global_keydown(evt)
 {
-  //check if this event is targeted at some input element
-  if(evt && ((evt.path && 0 < evt.path.length && "INPUT" == evt.path[0].tagName) || (evt.target && evt.target.tagName && "INPUT" == evt.target.tagName)) )
+  // Let form controls handle their own key presses.
+  if(evt && evt.target && (evt.target.tagName == "INPUT" || evt.target.tagName == "BUTTON"))
   {
     return;
   } else

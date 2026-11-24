@@ -201,6 +201,90 @@ function print_result_json($result_obj)
     }
 }
 
+if(isset($_GET['download_status']))
+{
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    if(empty($access_granted))
+    {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'failure_reason' => 'Access denied.']);
+        exit(0);
+    }
+
+    require_once __DIR__ . '/download-yt-dlp.php';
+    try
+    {
+        $downloads = juph_list_yt_dlp_downloads($CONFIG_VAR['YT_DLP_DOWNLOAD_REGISTRY'] ?? JUPH_DOWNLOAD_REGISTRY);
+        echo json_encode(['success' => true, 'downloads' => $downloads], JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch(Throwable $error)
+    {
+        error_log('Juph download status failed: ' . $error->getMessage());
+        http_response_code(500);
+        echo json_encode(['success' => false, 'failure_reason' => 'Could not read the download registry.']);
+    }
+    exit(0);
+}
+
+if(isset($_GET['start_download']))
+{
+    header('Content-Type: application/json; charset=UTF-8');
+    require_once __DIR__ . '/../config.php';
+
+    $status = 200;
+    $result = ['success' => false];
+    $content_type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+    if(empty($access_granted))
+    {
+        $status = 403;
+        $result['failure_reason'] = 'Access denied.';
+    } else if(($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
+    {
+        header('Allow: POST');
+        $status = 405;
+        $result['failure_reason'] = 'Use POST to start a download.';
+    } else if($content_type !== 'application/json')
+    {
+        $status = 415;
+        $result['failure_reason'] = 'Send the download URL as JSON.';
+    } else
+    {
+        $request = json_decode(file_get_contents('php://input'), true);
+        if(!is_string($request['url'] ?? null))
+        {
+            $status = 400;
+            $result['failure_reason'] = 'Enter a valid HTTP or HTTPS URL.';
+        } else
+        {
+            require_once __DIR__ . '/download-yt-dlp.php';
+            try
+            {
+                juph_start_yt_dlp_download(
+                    $request['url'],
+                    $CONFIG_VAR['MUSIC_DIR_ROOT'],
+                    'pipx',
+                    $CONFIG_VAR['YT_DLP_DOWNLOAD_REGISTRY'] ?? JUPH_DOWNLOAD_REGISTRY
+                );
+                $status = 202;
+                $result = ['success' => true];
+            } catch(InvalidArgumentException $error)
+            {
+                $status = 400;
+                $result['failure_reason'] = $error->getMessage();
+            } catch(Throwable $error)
+            {
+                error_log('Juph download launch failed: ' . $error->getMessage());
+                $status = 500;
+                $result['failure_reason'] = 'Could not start the download on the server.';
+            }
+        }
+    }
+
+    http_response_code($status);
+    echo json_encode($result);
+    exit(0);
+}
+
 $perform_disconnect_trick = true;
 //do not perform the premature disconnect trick if we
 //  are dealing with a full-scale request for ALL of
