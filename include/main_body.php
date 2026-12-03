@@ -10,14 +10,13 @@
 <div id="playlist_wrapper">
 </div>
 </div>
+<nav class="options_wrapper" aria-label="Player panes"></nav>
 <div class="multi_pane_wrapper">
 <label for="search_input" class="search_label">Search:</label><br/>
 <input type="text" id="search_input" class="search_input" size="20" />
 <div id="search_list_wrapper" class="search_list_wrapper">
 </div>
 </div>
-</div>
-<div class="options_wrapper">
 </div>
 <footer class="footer_wrapper">
 <div class="footer_status">

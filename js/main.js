@@ -75,20 +75,20 @@ var MultiPane = {
     const pane = new Pane();
     const optionElement = advancedCreateElement("div", MultiPane.optionsWrapper, "options_element");
     const icon = pane.icon;
-    let control;
+    const control = advancedCreateElement("button", optionElement, "options_button", undefined, icon ? undefined : name);
+    control.type = "button";
     if(icon)
     {
-      control = advancedCreateElement("img", optionElement);
-      control.setAttribute("width", icon.width);
-      control.setAttribute("height", icon.height);
-      control.setAttribute("src", icon.src);
-      if(icon.idName) control.setAttribute("id", icon.idName);
-      if(icon.className) control.setAttribute("class", icon.className);
-      if(icon.title) control.setAttribute("title", icon.title);
+      const image = advancedCreateElement("img", control, icon.className);
+      image.width = icon.width;
+      image.height = icon.height;
+      image.src = icon.src;
+      image.alt = "";
+      if(icon.idName) image.id = icon.idName;
+      control.setAttribute("aria-label", icon.title || name);
+      if(icon.title) control.title = icon.title;
     } else
     {
-      control = advancedCreateElement("button", optionElement, "options_button", undefined, name);
-      control.type = "button";
       control.title = pane.title;
     }
     control.addEventListener("click", () => MultiPane.select(name));
@@ -180,7 +180,7 @@ function SearchPane()
     } else {
       fetchPopular();
     }
-    this.inputEle.focus();
+    this.inputEle.focus({preventScroll: true});
   };
   this.inputKeyboard = function(inputEle)
   {
@@ -656,8 +656,11 @@ function PlaylistClass()
     var optionsTitles = new Array("Loop currently played Song", "Loop whole list", "Play playlist in a random order", "Save as permanently stored playlist", "Discard all entries");
     for(var i = 0; i < optionsImgs.length; ++i)
     {
-      optionEle = document.createElement("div");
+      optionEle = document.createElement("button");
+      optionEle.type = "button";
+      optionEle.setAttribute("aria-label", optionsTitles[i]);
       imgEle = document.createElement("img");
+      imgEle.alt = "";
       optionEle.setAttribute("class", "playlist_option_div");
       imgEle.setAttribute("class", "playlist_option_img");
       imgEle.setAttribute("src", optionsImgs[i]);
@@ -1269,9 +1272,12 @@ function editFileTagsMenu(trackinfo)
 {
   var editMenuWrapper = advancedCreateElement("div", BODY, "editmenu_wrapper", undefined, undefined);
   var editMenuTitle = advancedCreateElement("div", editMenuWrapper, "editmenu_title", undefined, basename(trackinfo.name));
-  var closeMenuEle = advancedCreateElement("div", editMenuTitle, "editmenu_close", undefined, "X");
+  var closeMenuEle = advancedCreateElement("button", editMenuTitle, "editmenu_close", undefined, "X");
+  closeMenuEle.type = "button";
+  closeMenuEle.setAttribute("aria-label", "Close file editor");
   closeMenuEle.addEventListener("click", function(editMenuReference) { return function () { BODY.removeChild(editMenuReference); }; }(editMenuWrapper));
   var iframeEle = document.createElement("iframe");
+  iframeEle.title = "File editor";
   iframeEle.setAttribute("src", "?file_edit_form=" + trackinfo.id);
   iframeEle.setAttribute("class", "editmenu_iframe");
   editMenuWrapper.appendChild(iframeEle);
@@ -1555,33 +1561,35 @@ function renderSearchPagination(wrapper, tracklist)
 
 function renderSearchTrack(wrapper, track)
 {
-  var linkEle = document.createElement("a");
+  const divEle = advancedCreateElement("div", wrapper, "search_list_element");
+  const linkEle = advancedCreateElement("a", divEle, "search_list_link", undefined, track.beautifiedName);
   linkEle.setAttribute("href", "#");
-  linkEle.addEventListener("click", (event) => {
+  divEle.addEventListener("click", (event) => {
     event.preventDefault();
     searchTrackLeftclicked(track.id, track.type, track.name);
   });
   linkEle.setAttribute("title", "Enqueue: " + track.beautifiedName);
-  linkEle.addEventListener("contextmenu", (event) => {
+  divEle.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     searchTrackRightclicked(event, linkEle, track.id, track.type, track.name);
   });
-  linkEle.setAttribute("class", "search_list_link");
-  var divEle = document.createElement("div");
-  divEle.setAttribute("class", "search_list_element");
-  divEle.appendChild(document.createTextNode(track.beautifiedName));
-  for(const tagName of track.tags)
+  const tags = track.tags.filter(Boolean);
+  if(tags.length)
   {
-    var tagEle = document.createElement("div");
-    tagEle.setAttribute("class", "search_list_tag");
-    tagEle.setAttribute("title", "search for \"" + tagName + "\" by right-clicking");
-    tagEle.appendChild(document.createTextNode(tagName));
-    tagEle.addEventListener("contextmenu", (event) => {
-      event.stopPropagation();
-      event.preventDefault();
-      onTagClicked(tagName);
-    });
-    divEle.appendChild(tagEle);
+    const tagList = advancedCreateElement("div", divEle, "search_list_tags");
+    for(const tagName of tags)
+    {
+      const tag = advancedCreateElement("button", tagList, "search_list_tag", undefined, tagName);
+      tag.type = "button";
+      tag.title = 'Search for "' + tagName + '"';
+      const searchTag = (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        onTagClicked(tagName);
+      };
+      tag.addEventListener("click", searchTag);
+      tag.addEventListener("contextmenu", searchTag);
+    }
   }
   var bottomMarginEle = document.createElement("div");
   bottomMarginEle.setAttribute("class", "search_list_bottom_margin");
@@ -1608,9 +1616,6 @@ function renderSearchTrack(wrapper, track)
   countPlayedEle.appendChild(document.createTextNode(playedText));
   bottomMarginEle.appendChild(countPlayedEle);
   divEle.appendChild(bottomMarginEle);
-
-  linkEle.appendChild(divEle);
-  wrapper.appendChild(linkEle);
 }
 
 function formatDuration(allSeconds)

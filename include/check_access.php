@@ -55,11 +55,20 @@ if($access_granted)
 <html>
 <head>
 <meta charset="utf8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Password Prompt</title>
 <style type="text/css">
 .pw_wrapper {
-  width: 35em;
-  margin: 100px auto 0px auto;
+  max-width: 35rem;
+  margin: clamp(1rem, 10vh, 6rem) auto 0;
+}
+.pw_wrapper fieldset {
+  min-width: 0;
+}
+.pw_wrapper input[type="password"] {
+  box-sizing: border-box;
+  max-width: 100%;
+  font-size: 1rem;
 }
 </style>
 </head>

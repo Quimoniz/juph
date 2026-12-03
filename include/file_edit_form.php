@@ -9,10 +9,12 @@ if(isset($_GET['file_edit_form']))
 <html>
 <head>
 <meta charset="utf8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>juph file editor</title>
 <link rel="stylesheet" href="css/main.css" />
+</head>
 <body>
-<form method="POST" action="?put_file_info" enctype="multipart/form-data">
+<form class="file_edit_form" method="POST" action="?put_file_info" enctype="multipart/form-data">
 <h2 class="editmenu_heading">File specific data</h2>
 <input type="hidden" name="id" value=<?php echo '"' . $file_id . '"'; ?> />
 <div class="editmenu_wrapper_label"><label>ID in database</label></div>
@@ -109,7 +111,7 @@ function print_table_row($tag_type, $tag_value, $readonly)
     echo '<td class="editmenu_table_tagtype">';
     echo $tag_type;
     echo '</td>';
-    echo '<td class="editmenu_table_tagtype">';
+    echo '<td class="editmenu_table_tagname">';
     if($readonly)
     {
         echo htmlspecialchars($tag_value);
@@ -149,8 +151,8 @@ foreach($taghandling as $cur_tagtype => $cur_readonly)
     }
 }
 ?>
-<input type="submit" class="editmenu_submit" value="save" />
 </table>
+<input type="submit" class="editmenu_submit" value="save" />
 </form>
 </body>
 </html>
