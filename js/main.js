@@ -51,86 +51,63 @@ function init()
 var MultiPane = {
   wrapper: undefined,
   optionsWrapper: undefined,
-  populatorArr: new Array(),
-  populatorNames: new Array(),
-  populatorIcons: new Array(),
-  selectedIndex: -1,
-  curPopulator: undefined,
+  panes: new Map(),
+  selectedPane: undefined,
   init: function() {
     MultiPane.wrapper = document.querySelector(".multi_pane_wrapper");
     MultiPane.optionsWrapper = document.querySelector(".options_wrapper");
   },
   clear: function() {
-    if(MultiPane.curPopulator)
+    const selected = MultiPane.selectedPane;
+    if(selected)
     {
-      if(MultiPane.curPopulator && MultiPane.curPopulator.fini)
+      selected.optionElement.classList.remove("options_element_selected");
+      if(selected.pane.fini)
       {
-        MultiPane.curPopulator.fini();
+        selected.pane.fini();
       }
-      MultiPane.curPopulator = undefined;
+      MultiPane.selectedPane = undefined;
     }
     removeChilds(MultiPane.wrapper);
-    MultiPane.selectedIndex = -1;
   },
-  registerPopulator(populatorName, populatorObject) {
-    var curPop = new populatorObject();
-    MultiPane.populatorNames.push(populatorName);
-    MultiPane.populatorArr.push(curPop);
-
-    var elementDiv = advancedCreateElement("div", MultiPane.optionsWrapper, "options_element");
-    MultiPane.populatorIcons.push(elementDiv);
-    var control;
-    if(curPop.icon)
+  registerPopulator(name, Pane) {
+    if(MultiPane.panes.has(name)) return;
+    const pane = new Pane();
+    const optionElement = advancedCreateElement("div", MultiPane.optionsWrapper, "options_element");
+    const icon = pane.icon;
+    let control;
+    if(icon)
     {
-      control = advancedCreateElement("img", elementDiv);
-      control.setAttribute("width", curPop.icon.width);
-      control.setAttribute("height", curPop.icon.height);
-      control.setAttribute("src", curPop.icon.src);
-      if(curPop.icon.idName) control.setAttribute("id", curPop.icon.idName);
-      if(curPop.icon.className) control.setAttribute("class", curPop.icon.className);
-      if(curPop.icon.title) control.setAttribute("title", curPop.icon.title);
+      control = advancedCreateElement("img", optionElement);
+      control.setAttribute("width", icon.width);
+      control.setAttribute("height", icon.height);
+      control.setAttribute("src", icon.src);
+      if(icon.idName) control.setAttribute("id", icon.idName);
+      if(icon.className) control.setAttribute("class", icon.className);
+      if(icon.title) control.setAttribute("title", icon.title);
     } else
     {
-      control = advancedCreateElement("button", elementDiv, "options_button", undefined, populatorName);
+      control = advancedCreateElement("button", optionElement, "options_button", undefined, name);
       control.type = "button";
-      control.title = curPop.title;
+      control.title = pane.title;
     }
-    control.addEventListener("click", function() { MultiPane.select(populatorName); });
+    control.addEventListener("click", () => MultiPane.select(name));
+    MultiPane.panes.set(name, {pane, optionElement});
 
-    if(1 == MultiPane.populatorNames.length && -1 == MultiPane.selectedIndex)
+    if(MultiPane.panes.size === 1)
     {
-      setTimeout(function(selectedName) { return function() { MultiPane.select(selectedName); }; }(populatorName),5);
+      setTimeout(() => MultiPane.select(name), 5);
     }
   },
   select: function(selectedName) {
-    var foundIndex = -1;
-    for(var i = 0; i < MultiPane.populatorNames.length; ++i)
-    {
-      if(MultiPane.populatorNames[i] == selectedName)
-      {
-        foundIndex = i;
-        break;
-      }
-    }
-    if(foundIndex != MultiPane.selectedIndex)
-    {
-      if(-1 < MultiPane.selectedIndex)
-      {
-        MultiPane.populatorIcons[MultiPane.selectedIndex].setAttribute("class", "options_element");
-      }
-      if(-1 < foundIndex)
-      {
-        MultiPane.populatorIcons[foundIndex].setAttribute("class", "options_element options_element_selected");
-      }
-    }
+    const selected = MultiPane.panes.get(selectedName);
     MultiPane.clear();
-    if(-1 < foundIndex && foundIndex < MultiPane.populatorArr.length)
-    {
-      advancedCreateElement("div", MultiPane.wrapper, "multi_pane_heading", undefined, selectedName);
-      MultiPane.curPopulator = MultiPane.populatorArr[foundIndex];
-      MultiPane.selectedIndex = foundIndex;
-      MultiPane.curPopulator.init(MultiPane.wrapper);
-    }
+    if(!selected) return;
+
+    MultiPane.selectedPane = selected;
+    selected.optionElement.classList.add("options_element_selected");
+    advancedCreateElement("div", MultiPane.wrapper, "multi_pane_heading", undefined, selectedName);
+    selected.pane.init(MultiPane.wrapper);
   }
 };
 function setSearchVisibility(setVisible)
