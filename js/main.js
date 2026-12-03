@@ -823,7 +823,12 @@ function PlaylistClass()
   this.addTrackHtml = function(trackObj, position)
   {
     var trackLink = document.createElement("a");
-    trackLink.setAttribute("href", "javascript:playlistObj.playOffset(" + position + ")");
+    trackLink.setAttribute("href", "#");
+    trackLink.addEventListener("click", (event) => {
+      if(event.defaultPrevented) return;
+      event.preventDefault();
+      this.playOffset(Number(event.currentTarget.getAttribute("playlist_offset")));
+    });
     trackLink.setAttribute("class", "playlist_link");
     var trackEle = document.createElement("div");
     if(position == this.offset)
@@ -878,7 +883,6 @@ function PlaylistClass()
   this.updateListElement = function(position)
   {
     this.listHtml.childNodes[position].setAttribute("playlist_offset", position);
-    this.listHtml.childNodes[position].setAttribute("href", "javascript:playlistObj.playOffset(" + position + ")");
   };
   this.removeTrack = function(position)
   {
@@ -1542,7 +1546,12 @@ function Tracklist(methodName, methodParam, tracklistJSON, requestSendedTime)
           curPageNumEle.setAttribute("class", className);
           if(showPages[i] != curPage)
           {
-            curPageNumEle.setAttribute("href", "javascript:fetch_tracks('" + this.getMethod + "', '" + this.getParam + "'," + showPages[i] * this.pageLimit + ")");
+            const pageOffset = showPages[i] * this.pageLimit;
+            curPageNumEle.setAttribute("href", "#");
+            curPageNumEle.addEventListener("click", (event) => {
+              event.preventDefault();
+              fetch_tracks(this.getMethod, this.getParam, pageOffset);
+            });
           }
           curPageNumEle.appendChild(document.createTextNode("" + (showPages[i] + 1)));
           curPageNumEle.setAttribute("title", "Show page " + (showPages[i] + 1));
@@ -1557,7 +1566,12 @@ function Tracklist(methodName, methodParam, tracklistJSON, requestSendedTime)
     for(var i = 0; i < this.tracks.length; ++i)
     {
       var linkEle = document.createElement("a");
-      linkEle.setAttribute("href", "javascript:searchTrackLeftclicked(" + this.tracks[i].id + ", \"" + this.tracks[i].type + "\", \"" + this.tracks[i].name + "\")");
+      const track = this.tracks[i];
+      linkEle.setAttribute("href", "#");
+      linkEle.addEventListener("click", (event) => {
+        event.preventDefault();
+        searchTrackLeftclicked(track.id, track.type, track.name);
+      });
       linkEle.setAttribute("title", "Enqueue: " + this.tracks[i].beautifiedName);
       linkEle.addEventListener("contextmenu", function (listEle, trackId, trackType, trackName) { return function (evt) { evt.preventDefault(); searchTrackRightclicked(evt, listEle, trackId, trackType, trackName); }; }(linkEle, this.tracks[i].id, this.tracks[i].type, this.tracks[i].name));
       linkEle.setAttribute("class", "search_list_link");
