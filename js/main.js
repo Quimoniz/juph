@@ -1466,159 +1466,175 @@ function Tracklist(methodName, methodParam, tracklistJSON, requestSendedTime)
       this.tracks.push(new TrackClass(tracklistJSON.matches[i].id, tracklistJSON.matches[i].type, tracklistJSON.matches[i].name, tracklistJSON.matches[i].countPlayed, tracklistJSON.matches[i].tags, tracklistJSON.matches[i].length));
     }
   }
-  /* TODO: split up the code of this function
-   *  into separate specialized functions
-   *  because it's too long
-   */
   this.assumeSearchList = function()
   {
-    removeChilds(searchListWrapper);
-    var searchDescription = "";
-    if("matching_tracks" == this.getMethod)
+    const wrapper = searchListWrapper;
+    removeChilds(wrapper);
+    const description = describeSearchResults(this.getMethod, this.getParam, this.matchCount);
+    if(description)
     {
-      searchDescription = "" + this.matchCount + " result" + (1 != this.matchCount ? "s" : "") + " for \"" + this.getParam + "\"";
-    } else if("popular" == this.getMethod || "newest" == this.getMethod)
-    {
-      if("playlist" == this.getParam)
-      {
-        searchDescription = "" + this.matchCount + " playlist" + ( 1!= this.matchCount ? "s" : "") + " found";
-      } else if("file" == this.getParam)
-      {
-        searchDescription = "" + this.matchCount + " track" + ( 1!= this.matchCount ? "s" : "") + " found";
-      } else if("all" == this.getParam)
-      {
-        searchDescription = "" + this.matchCount + " match" + ( 1!= this.matchCount ? "es" : "") + " found";
-      }
+      advancedCreateElement("div", wrapper, "search_list_description", undefined, description);
     }
-    if(0 < searchDescription.length)
+    renderSearchPagination(wrapper, this);
+    for(const track of this.tracks)
     {
-      advancedCreateElement("div", searchListWrapper, "search_list_description", undefined, searchDescription);
+      renderSearchTrack(wrapper, track);
     }
-    if(this.matchCount > this.pageLimit)
-    {
-      var curPage = Math.floor(this.pageOffset / this.pageLimit);
-      var maxPages = Math.ceil(this.matchCount / this.pageLimit);
-      var showPages = new Array();
-      for(var i = curPage - 2; i < (curPage + 3); ++i)
-      {
-        if(i >= 0 && i < maxPages)
-        {
-          showPages.push(i);
-        }
-      }
-      if(1 < showPages.length)
-      {
-        if(0 < showPages[0])
-        {
-          showPages.unshift(0);
-        }
-        if(maxPages > (showPages[showPages.length - 1] + 1))
-        {
-          showPages.push(maxPages - 1);
-        }
-        var pageNumEle = document.createElement("div");
-        pageNumEle.setAttribute("class", "paging_wrapper");
-        for(var i = 0; i < showPages.length; ++i)
-        {
-          var fillerEle = document.createElement("span");
-          fillerEle.setAttribute("class", "paging_filler");
-          if(0 < i && 1 < Math.abs(showPages[i] - showPages[i - 1]))
-          {
-            var fillerLink = advancedCreateElement("a", fillerEle, undefined, undefined, "...");
-            fillerLink.addEventListener("click", function(max, cur, pageLimit, methodName, methodParam) { return function(evt) {
-              var desiredPage = parseInt(prompt("Which page is to be loaded? (maximum " + max + ")", cur + 1));
-              if(0 < desiredPage && desiredPage <= max)
-              {
-                fetch_tracks(methodName, methodParam, (desiredPage - 1) * pageLimit);
-              }
-              };}(maxPages, curPage, this.pageLimit, this.getMethod, this.getParam));
-            fillerEle.appendChild(fillerLink);
-          } else
-          {
-            fillerEle.appendChild(document.createTextNode("  "));
-          }
-          pageNumEle.appendChild(fillerEle);
-          var curPageNumEle = document.createElement("a");
-          var className = "paging_button";
-          if(0 == i) className += " paging_button_first";
-          if((showPages.length - 1) == i) className += " paging_button_last";
-          if(showPages[i] == curPage) className += " paging_button_current";
-          curPageNumEle.setAttribute("class", className);
-          if(showPages[i] != curPage)
-          {
-            const pageOffset = showPages[i] * this.pageLimit;
-            curPageNumEle.setAttribute("href", "#");
-            curPageNumEle.addEventListener("click", (event) => {
-              event.preventDefault();
-              fetch_tracks(this.getMethod, this.getParam, pageOffset);
-            });
-          }
-          curPageNumEle.appendChild(document.createTextNode("" + (showPages[i] + 1)));
-          curPageNumEle.setAttribute("title", "Show page " + (showPages[i] + 1));
-          pageNumEle.appendChild(curPageNumEle);
-        }
-        var trailingEle = document.createElement("span");
-        trailingEle.setAttribute("class", "paging_trailing");
-        pageNumEle.appendChild(trailingEle);
-        searchListWrapper.appendChild(pageNumEle);
-      }
-    }
-    for(var i = 0; i < this.tracks.length; ++i)
-    {
-      var linkEle = document.createElement("a");
-      const track = this.tracks[i];
-      linkEle.setAttribute("href", "#");
-      linkEle.addEventListener("click", (event) => {
-        event.preventDefault();
-        searchTrackLeftclicked(track.id, track.type, track.name);
-      });
-      linkEle.setAttribute("title", "Enqueue: " + this.tracks[i].beautifiedName);
-      linkEle.addEventListener("contextmenu", function (listEle, trackId, trackType, trackName) { return function (evt) { evt.preventDefault(); searchTrackRightclicked(evt, listEle, trackId, trackType, trackName); }; }(linkEle, this.tracks[i].id, this.tracks[i].type, this.tracks[i].name));
-      linkEle.setAttribute("class", "search_list_link");
-      var divEle = document.createElement("div");
-      divEle.setAttribute("class", "search_list_element");
-      divEle.appendChild(document.createTextNode(this.tracks[i].beautifiedName));
-      for(var j = 0; j < this.tracks[i].tags.length; ++j)
-      {
-        var tagEle = document.createElement("div");
-        var tagName = this.tracks[i].tags[j];
-        tagEle.setAttribute("class", "search_list_tag");
-        tagEle.setAttribute("title", "search for \"" + tagName + "\" by right-clicking");
-        tagEle.appendChild(document.createTextNode(tagName));
-        tagEle.addEventListener("contextmenu", function(tagName) { return function(evt) { evt.stopPropagation(); evt.preventDefault(); onTagClicked(tagName); }; }(tagName));
-        divEle.appendChild(tagEle);
-      }
-      var bottomMarginEle = document.createElement("div");
-      bottomMarginEle.setAttribute("class", "search_list_bottom_margin");
-      if(0 < this.tracks[i].length)
-      {
-        var durationEle = document.createElement("div");
-        durationEle.setAttribute("class", "search_list_duration");
-        durationEle.appendChild(document.createTextNode(formatDuration(this.tracks[i].length)));
-        bottomMarginEle.appendChild(durationEle);
-      }
-      var countPlayedEle = document.createElement("div");
-      countPlayedEle.setAttribute("class", "search_list_count_played");
-      var playedText = "";
-      if(1 > this.tracks[i].countPlayed)
-      {
-          playedText = "not yet played";
-      } else if (1 == this.tracks[i].countPlayed)
-      {
-          playedText = "1 time played";
-      } else
-      {
-          playedText = this.tracks[i].countPlayed + " times played";
-      }
-      countPlayedEle.appendChild(document.createTextNode(playedText));
-      bottomMarginEle.appendChild(countPlayedEle);
-      divEle.appendChild(bottomMarginEle);
+  };
+}
 
-      linkEle.appendChild(divEle);
-      searchListWrapper.appendChild(linkEle);
+function describeSearchResults(method, param, count)
+{
+  var searchDescription = "";
+  if("matching_tracks" == method)
+  {
+    searchDescription = "" + count + " result" + (1 != count ? "s" : "") + " for \"" + param + "\"";
+  } else if("popular" == method || "newest" == method)
+  {
+    if("playlist" == param)
+    {
+      searchDescription = "" + count + " playlist" + ( 1!= count ? "s" : "") + " found";
+    } else if("file" == param)
+    {
+      searchDescription = "" + count + " track" + ( 1!= count ? "s" : "") + " found";
+    } else if("all" == param)
+    {
+      searchDescription = "" + count + " match" + ( 1!= count ? "es" : "") + " found";
     }
   }
+
+  return searchDescription;
 }
+
+function getSearchPageNumbers(curPage, maxPages)
+{
+  const pages = [];
+  for(let page = Math.max(0, curPage - 2); page <= Math.min(maxPages - 1, curPage + 2); ++page)
+  {
+    pages.push(page);
+  }
+  if(pages.length <= 1) return [];
+  if(pages[0] > 0) pages.unshift(0);
+  if(pages[pages.length - 1] < maxPages - 1) pages.push(maxPages - 1);
+  return pages;
+}
+
+function renderSearchPagination(wrapper, tracklist)
+{
+  const {matchCount, pageLimit, pageOffset, getMethod, getParam} = tracklist;
+  if(!(matchCount > pageLimit)) return;
+
+  const curPage = Math.floor(pageOffset / pageLimit);
+  const maxPages = Math.ceil(matchCount / pageLimit);
+  const showPages = getSearchPageNumbers(curPage, maxPages);
+  if(showPages.length === 0) return;
+
+  var pageNumEle = document.createElement("div");
+  pageNumEle.setAttribute("class", "paging_wrapper");
+  for(var i = 0; i < showPages.length; ++i)
+  {
+    var fillerEle = document.createElement("span");
+    fillerEle.setAttribute("class", "paging_filler");
+    if(0 < i && 1 < Math.abs(showPages[i] - showPages[i - 1]))
+    {
+      var fillerLink = advancedCreateElement("a", fillerEle, undefined, undefined, "...");
+      fillerLink.addEventListener("click", () => {
+        const desiredPage = parseInt(prompt("Which page is to be loaded? (maximum " + maxPages + ")", curPage + 1));
+        if(0 < desiredPage && desiredPage <= maxPages)
+        {
+          fetch_tracks(getMethod, getParam, (desiredPage - 1) * pageLimit);
+        }
+      });
+    } else
+    {
+      fillerEle.appendChild(document.createTextNode("  "));
+    }
+    pageNumEle.appendChild(fillerEle);
+    var curPageNumEle = document.createElement("a");
+    var className = "paging_button";
+    if(0 == i) className += " paging_button_first";
+    if((showPages.length - 1) == i) className += " paging_button_last";
+    if(showPages[i] == curPage) className += " paging_button_current";
+    curPageNumEle.setAttribute("class", className);
+    if(showPages[i] != curPage)
+    {
+      const pageOffset = showPages[i] * pageLimit;
+      curPageNumEle.setAttribute("href", "#");
+      curPageNumEle.addEventListener("click", (event) => {
+        event.preventDefault();
+        fetch_tracks(getMethod, getParam, pageOffset);
+      });
+    }
+    curPageNumEle.appendChild(document.createTextNode("" + (showPages[i] + 1)));
+    curPageNumEle.setAttribute("title", "Show page " + (showPages[i] + 1));
+    pageNumEle.appendChild(curPageNumEle);
+  }
+  var trailingEle = document.createElement("span");
+  trailingEle.setAttribute("class", "paging_trailing");
+  pageNumEle.appendChild(trailingEle);
+  wrapper.appendChild(pageNumEle);
+}
+
+function renderSearchTrack(wrapper, track)
+{
+  var linkEle = document.createElement("a");
+  linkEle.setAttribute("href", "#");
+  linkEle.addEventListener("click", (event) => {
+    event.preventDefault();
+    searchTrackLeftclicked(track.id, track.type, track.name);
+  });
+  linkEle.setAttribute("title", "Enqueue: " + track.beautifiedName);
+  linkEle.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    searchTrackRightclicked(event, linkEle, track.id, track.type, track.name);
+  });
+  linkEle.setAttribute("class", "search_list_link");
+  var divEle = document.createElement("div");
+  divEle.setAttribute("class", "search_list_element");
+  divEle.appendChild(document.createTextNode(track.beautifiedName));
+  for(const tagName of track.tags)
+  {
+    var tagEle = document.createElement("div");
+    tagEle.setAttribute("class", "search_list_tag");
+    tagEle.setAttribute("title", "search for \"" + tagName + "\" by right-clicking");
+    tagEle.appendChild(document.createTextNode(tagName));
+    tagEle.addEventListener("contextmenu", (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      onTagClicked(tagName);
+    });
+    divEle.appendChild(tagEle);
+  }
+  var bottomMarginEle = document.createElement("div");
+  bottomMarginEle.setAttribute("class", "search_list_bottom_margin");
+  if(0 < track.length)
+  {
+    var durationEle = document.createElement("div");
+    durationEle.setAttribute("class", "search_list_duration");
+    durationEle.appendChild(document.createTextNode(formatDuration(track.length)));
+    bottomMarginEle.appendChild(durationEle);
+  }
+  var countPlayedEle = document.createElement("div");
+  countPlayedEle.setAttribute("class", "search_list_count_played");
+  var playedText = "";
+  if(1 > track.countPlayed)
+  {
+    playedText = "not yet played";
+  } else if (1 == track.countPlayed)
+  {
+    playedText = "1 time played";
+  } else
+  {
+    playedText = track.countPlayed + " times played";
+  }
+  countPlayedEle.appendChild(document.createTextNode(playedText));
+  bottomMarginEle.appendChild(countPlayedEle);
+  divEle.appendChild(bottomMarginEle);
+
+  linkEle.appendChild(divEle);
+  wrapper.appendChild(linkEle);
+}
+
 function formatDuration(allSeconds)
 {
   var durationText = "";
