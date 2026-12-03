@@ -169,36 +169,36 @@ function query_db($search_str = NULL, $search_type = "all", $search_limit = 10, 
 
 function print_result_json($result_obj)
 {
-    global $AJAX_PAGE_LIMIT;
+    global $AJAX_PAGE_LIMIT, $access_granted;
 
+    header('Content-Type: application/json; charset=UTF-8');
+    $response = [
+        'success' => $result_obj->success,
+        'authenticated' => $access_granted === true,
+    ];
     if($result_obj->success)
     {
-        if(0 < $result_obj->total_count)
+        $response['countMatches'] = $result_obj->total_count;
+        $response['pageLimit'] = $AJAX_PAGE_LIMIT;
+        $response['offsetMatches'] = $result_obj->offset;
+        $response['matches'] = [];
+        foreach($result_obj->rows as $row)
         {
-            echo "{\n\"success\": true,\n\"countMatches\":";
-            echo $result_obj->total_count . ",\n\"pageLimit\":" . $AJAX_PAGE_LIMIT;
-            echo ",\n\"offsetMatches\":" . $result_obj->offset . ",\n\"matches\": [\n";
-            $i = 0;
-            foreach($result_obj->rows as $cur_key => $cur_arr)
-            {
-                if(0 < $i) echo ",\n";
-                echo "{ \"id\": " . $cur_arr['id'];
-                echo ", \"type\": \"" . $cur_arr['type'];
-                echo "\", \"countPlayed\": " . $cur_arr['count_played'];
-                echo ", \"length\": " . $cur_arr['length'];
-                echo ", \"name\": \"" . js_escape($cur_arr['name']) . "\"";
-                echo ", \"tags\": \"" . js_escape($cur_arr['tags']) . "\"}";
-                $i++;
-            }
-            echo "]\n}";
-        } else
-        {
-            client_error('no query results', true);
+            $response['matches'][] = [
+                'id' => (int) $row['id'],
+                'type' => $row['type'],
+                'countPlayed' => (int) $row['count_played'],
+                'length' => (int) $row['length'],
+                'name' => $row['name'],
+                'tags' => $row['tags'],
+            ];
         }
     } else
     {
-        server_error('database query failure', true);
+        http_response_code(500);
+        $response['error_message'] = 'database query failure';
     }
+    echo json_encode($response, JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 if(isset($_GET['download_status']))
@@ -314,10 +314,9 @@ if($perform_disconnect_trick)
 if(isset($_GET['matching_tracks']))
 {
     $search_subject = $_GET['matching_tracks'];
-    if(3 > strlen($search_subject))
+    if(!is_string($search_subject) || 3 > strlen($search_subject))
     {
         client_error("too few characters to search", true);
-    
     } else
     {
         $search_offset = 0;

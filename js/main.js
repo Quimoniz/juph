@@ -1417,6 +1417,7 @@ function fetch_tracks(methodName, methodParam, offset)
 {
   var ajax = new XMLHttpRequest();
   ajax.open("GET", "?ajax&" + encodeURIComponent(methodName) + "=" + encodeURIComponent(methodParam) + "&matching_offset=" + encodeURIComponent(offset));
+  ajax.setRequestHeader("Accept", "application/json");
   ajax.addEventListener("load", function(param) {
     console.log("Request for " + methodName + "=" + methodParam + " took " + (((new Date()).getTime() - param.target.requestSendedTime)/1000) + " seconds");
     process_matching_tracks(methodName, methodParam, param.target.responseText, param.target.requestSendedTime);
@@ -1649,24 +1650,21 @@ function process_matching_tracks(methodName, methodParam, responseText, requestS
     return;
   }
   removeChilds(searchListWrapper);
-  var responseJSON;
-  try
+  let responseJSON;
+  if(responseText.trim())
   {
-    responseJSON = JSON.parse(responseText);
-  } catch(exc)
-  {
-    console.log(exc);
-    searchListWrapper.appendChild(document.createTextNode("JS-Error: Could not parse server response as JSON."));
-    console.log(responseText);
-    return;
-  }
-  if(responseJSON)
-  {
-    if(!hasToHandleAjaxFailure(responseJSON))
+    try
     {
-      currentTracklist = new Tracklist(methodName, methodParam, responseJSON, requestSendedTime);
-      currentTracklist.assumeSearchList();
+      responseJSON = JSON.parse(responseText);
+    } catch(error)
+    {
+      console.error("Could not parse the search response.", error);
     }
+  }
+  if(!hasToHandleAjaxFailure(responseJSON))
+  {
+    currentTracklist = new Tracklist(methodName, methodParam, responseJSON, requestSendedTime);
+    currentTracklist.assumeSearchList();
   }
 }
 function searchTrackRightclicked(evt, listEle, trackId, trackType, trackName)
@@ -1745,7 +1743,12 @@ function searchTrackLeftclicked(trackId, trackType, trackName)
 }
 function hasToHandleAjaxFailure(parsedJSON)
 {
-  if(!parsedJSON["success"])
+  if(parsedJSON && parsedJSON.success === true && Array.isArray(parsedJSON.matches))
+  {
+    return false;
+  }
+  if(parsedJSON && (parsedJSON.authenticated === false ||
+    (parsedJSON.authenticated === undefined && parsedJSON.failure_reason === "no password cookie")))
   {
     new ContextMenuClass(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2), BODY, [
       ["Ajax Error", undefined],
@@ -1756,11 +1759,12 @@ function hasToHandleAjaxFailure(parsedJSON)
         req.send();
       }]
     ]);
-    return true;
   } else
   {
-    return false;
+    const message = parsedJSON && (parsedJSON.error_message || parsedJSON.failure_reason);
+    searchListWrapper.appendChild(document.createTextNode(message || "Could not load search results."));
   }
+  return true;
 }
 function advancedCreateElement(tagName, parentNode, className, styles, text)
 {

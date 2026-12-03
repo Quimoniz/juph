@@ -45,7 +45,8 @@ if($access_granted)
 {
     if(isset($_GET['ajax']))
     {
-        echo '{"success": false, "failure_reason": "no password cookie" }';
+        header('Content-Type: application/json; charset=UTF-8');
+        echo '{"success": false, "authenticated": false, "failure_reason": "no password cookie" }';
         exit(0);
     } else
     {
