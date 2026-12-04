@@ -27,14 +27,6 @@ function init()
   audioCaption = document.getElementById("audio_caption");
   audioSubcaption = document.getElementById("audio_subcaption");
   BODY = document.getElementsByTagName("body")[0];
-  BODY.getTotalHeight = function()
-  {
-    //thanks to 'Borgar'
-    // https://stackoverflow.com/a/1147768
-    html = document.documentElement;
-    return Math.max(BODY.scrollHeight, BODY.offsetHeight,
-                    html.clientHeight, html.scrollHeight, html.offsetHeight);
-  }
   sessionId = window.juph.sessionId;
   userAgent = window.juph.userAgent;
   juffImg.init();
@@ -839,14 +831,12 @@ function PlaylistClass()
     }
     this.htmlTrackCount++;
     trackLink.setAttribute("playlist_offset", position);
-    trackLink.addEventListener("contextmenu", function(position) {
-      var contextHandler = function(evt) { 
-        evt.preventDefault();
-        var position = parseInt(evt.target.parentNode.getAttribute("playlist_offset"));
-        playlistObj.contextMenuFor(evt.pageX, evt.pageY, evt.target, position);
-      };
-    return contextHandler;
-    }(position), false);
+    trackLink.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      const row = event.currentTarget;
+      const offset = Number(row.getAttribute("playlist_offset"));
+      this.contextMenuFor(event.clientX, event.clientY, row.firstElementChild, offset);
+    });
   };
   this.contextMenuFor = function(posX, posY, ele, position)
   {
@@ -1301,87 +1291,48 @@ function TrackClass(trackId, trackType, trackName, trackCountPlayed, trackTags, 
     this.beautifiedName = "PL: " + this.name;
   }
 }
-function getOffsetOnPage(element) {
-  var pos = [ element.offsetLeft, element.offsetTop ];
-  var curEle = element.parentNode;
-  while(curEle.parentNode)
-  {
-    pos[0] -= curEle.scrollLeft;
-    pos[1] -= curEle.scrollTop;
-    curEle = curEle.parentNode;
-  }
-  return pos;
-}
-function ContextMenuClass(posX, posY, parentNode, optionsArr)
+function ContextMenuClass(posX, posY, anchor, optionsArr)
 {
-  this.menuEle;
-  this.itemsArr;
-  this.overlayArr;
-  //assume the parentNode if the parentNode has a CSS class with "element"
-  if(-1 < parentNode.parentNode.className.indexOf("element"))
+  if(contextMenu) contextMenu.selfDestruct();
+
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const overlays = [];
+  const addOverlay = (left, top, width, height) => {
+    if(width <= 0 || height <= 0) return;
+    const overlay = advancedCreateElement("div", BODY, "overlay_veil");
+    overlay.style.left = left + "px";
+    overlay.style.top = top + "px";
+    overlay.style.width = width + "px";
+    overlay.style.height = height + "px";
+    overlay.addEventListener("click", () => this.selfDestruct());
+    overlays.push(overlay);
+  };
+  if(anchor)
   {
-    parentNode = parentNode.parentNode;
-  }
-  if(contextMenu)
+    const rect = anchor.getBoundingClientRect();
+    const left = Math.max(0, rect.left);
+    const top = Math.max(0, rect.top);
+    const right = Math.min(viewportWidth, rect.right);
+    const bottom = Math.min(viewportHeight, rect.bottom);
+    addOverlay(0, 0, viewportWidth, top);
+    addOverlay(0, bottom, viewportWidth, viewportHeight - bottom);
+    addOverlay(0, top, left, bottom - top);
+    addOverlay(right, top, viewportWidth - right, bottom - top);
+  } else
   {
-    if(contextMenu.selfDestruct) contextMenu.selfDestruct();
+    addOverlay(0, 0, viewportWidth, viewportHeight);
   }
+
   contextMenu = this;
   this.selfDestruct = function()
   {
-    if(contextMenu.overlayArr)
-    {
-      for(var i = 0; i < contextMenu.overlayArr.length; i++)
-      {
-        contextMenu.overlayArr[i].parentNode.removeChild(contextMenu.overlayArr[i]);
-      }
-    }
-    contextMenu.menuEle.parentNode.removeChild(contextMenu.menuEle);
+    for(const overlay of overlays) overlay.remove();
+    this.menuEle.remove();
     contextMenu = undefined;
-  }
-  if(!parentNode)
-  {
-    this.overlayArr = new Array();
-    this.overlayArr.push(document.createElement("div"));
-    this.overlayArr[0].setAttribute("class", "overlay_veil");
-    this.overlayArr[0] = BODY.appendChild(this.overlayArr[0]);
-    this.overlayArr[0].addEventListener("click", function() {if(contextMenu && contextMenu.selfDestruct) contextMenu.selfDestruct();});
-  } else
-  {
-    /* TODO: if parentNode is given, paint a veil around the parentNode
-     */
-    this.overlayArr = new Array();
-
-    var boundingRect = getOffsetOnPage(parentNode);
-    boundingRect.push(parentNode.offsetWidth);
-    boundingRect.push(parentNode.offsetHeight);
-    var veilGenerator = function(curRect) {
-        var curVeil = advancedCreateElement("div", BODY, "overlay_veil", "color: white; position: absolute; top: " + curRect[1] + "px; left: " + curRect[0] + "px; word-wrap: no-wrap; width: " + curRect[2] + "px; height: " + curRect[3] + "px;");
-        curVeil.addEventListener("click", function() {if(contextMenu && contextMenu.selfDestruct) contextMenu.selfDestruct();});
-        contextMenu.overlayArr.push(curVeil);
-    };
-    veilGenerator([0,0,window.innerWidth, boundingRect[1]]);
-    veilGenerator([0,boundingRect[1] + boundingRect[3],window.innerWidth, window.innerHeight - (boundingRect[1] + boundingRect[3])]);
-    veilGenerator([0,boundingRect[1],boundingRect[0], boundingRect[3]]);
-    veilGenerator([boundingRect[0] + boundingRect[2],boundingRect[1],window.innerWidth - (boundingRect[0] + boundingRect[2]), boundingRect[3]]);
-  }
+  };
   this.menuEle = document.createElement("div");
-  this.menuEle.setAttribute("class", "contextmenu_wrapper");
-  this.menuEle.style.position = "absolute";
-  if((posY + (optionsArr.length * 35) + 5) < BODY.getTotalHeight())
-  {
-    this.menuEle.style.top = posY;
-  } else
-  {
-    this.menuEle.style.top = posY - (optionsArr.length * 35 + 5);
-  }
-  if(posX + 150 < BODY.offsetWidth)
-  {
-    this.menuEle.style.left = posX;
-  } else
-  {
-    this.menuEle.style.left = posX - 150;
-  }
+  this.menuEle.className = "contextmenu_wrapper";
   var closeEle = document.createElement("div");
   closeEle.setAttribute("class", "contextmenu_close");
   closeEle.appendChild(document.createTextNode("X"));
@@ -1398,8 +1349,12 @@ function ContextMenuClass(posX, posY, parentNode, optionsArr)
     curEle.setAttribute("class", "contextmenu_item");
     this.menuEle.appendChild(curEle);
   }
-  this.menuEle.style.height = "calc(" + Math.max(2, optionsArr.length * 2) + "em - 5px)";
   BODY.appendChild(this.menuEle);
+  const {width, height} = this.menuEle.getBoundingClientRect();
+  const left = posX + width <= viewportWidth ? posX : posX - width;
+  const top = posY + height <= viewportHeight ? posY : posY - height;
+  this.menuEle.style.left = Math.max(0, Math.min(left, viewportWidth - width)) + "px";
+  this.menuEle.style.top = Math.max(0, Math.min(top, viewportHeight - height)) + "px";
 }
 
 function onTagClicked(tagName)
@@ -1571,7 +1526,7 @@ function renderSearchTrack(wrapper, track)
   linkEle.setAttribute("title", "Enqueue: " + track.beautifiedName);
   divEle.addEventListener("contextmenu", (event) => {
     event.preventDefault();
-    searchTrackRightclicked(event, linkEle, track.id, track.type, track.name);
+    searchTrackRightclicked(event, divEle, track.id, track.type, track.name);
   });
   const tags = track.tags.filter(Boolean);
   if(tags.length)
@@ -1672,11 +1627,11 @@ function process_matching_tracks(methodName, methodParam, responseText, requestS
     currentTracklist.assumeSearchList();
   }
 }
-function searchTrackRightclicked(evt, listEle, trackId, trackType, trackName)
+function searchTrackRightclicked(evt, row, trackId, trackType, trackName)
 {
   if("file" == trackType)
   {
-    new ContextMenuClass(evt.pageX, evt.pageY, evt.target, [
+    new ContextMenuClass(evt.clientX, evt.clientY, row, [
         ["Enqueue", undefined],
         ["⤷ as last", function(trackId,trackName){ return function(evt) {
           playlistObj.enqueueLast(trackId, trackType, trackName);
@@ -1707,7 +1662,7 @@ function searchTrackRightclicked(evt, listEle, trackId, trackType, trackName)
       ]);
   } else if("playlist" == trackType)
   {
-    new ContextMenuClass(evt.pageX, evt.pageY, evt.target, [
+    new ContextMenuClass(evt.clientX, evt.clientY, row, [
           ["Play", function(trackId,trackName){ return function(evt) {
           playlistObj.clearPlaylist();
           playlistObj.enqueueLast(trackId, trackType, trackName);
@@ -1755,7 +1710,7 @@ function hasToHandleAjaxFailure(parsedJSON)
   if(parsedJSON && (parsedJSON.authenticated === false ||
     (parsedJSON.authenticated === undefined && parsedJSON.failure_reason === "no password cookie")))
   {
-    new ContextMenuClass(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2), BODY, [
+    new ContextMenuClass(Math.floor(window.innerWidth / 2), Math.floor(window.innerHeight / 2), null, [
       ["Ajax Error", undefined],
       ["Enter pwd", function () {
         var pwd = prompt("Enter password");
