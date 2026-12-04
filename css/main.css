@@ -74,11 +74,11 @@ body {
   color: #297d1c;
   border: 0;
   border-radius: 5px;
-  min-height: 2.75rem;
   max-width: 100%;
-  padding: 0.25rem 0.5rem;
+  padding-bottom: 1px;
   overflow-wrap: anywhere;
   cursor: pointer;
+  box-shadow: 0px 0px 4px 2px rgba(148, 160, 138, 128);
 }
 .search_list_tag:hover {
   background-color: #000000;
