@@ -16,11 +16,13 @@ function gen_pwd($pwd_len = 15, $use_special_chars = true)
     for($i = 0; $i < $pwd_len; $i++)
     {
         $which_grp = rand(0, count($chr_grp) - 1);
-        if($i >= $pwd_len)
+        // in the final stretch, spend leftover characters on groups that have not been
+        // used yet, so that every character group is represented at least once
+        if($i >= $pwd_len - count($chr_used_grp))
         {
-            for($j = 0; $j < 5; $j++)
+            for($j = 0; $j < count($chr_used_grp); $j++)
             {
-                if(0 == $chr_used_grp)
+                if(0 == $chr_used_grp[$j])
                 {
                     $which_grp = $j;
                     break;
