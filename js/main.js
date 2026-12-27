@@ -24,6 +24,7 @@ function init()
   audioPlayer.addEventListener("play", playlistObj.onplay);
   audioPlayer.addEventListener("ended", playlistObj.trackEnded);
   audioPlayer.addEventListener("error", playlistObj.onerror);
+  document.addEventListener("keydown", handle_global_keydown);
   audioCaption = document.getElementById("audio_caption");
   audioSubcaption = document.getElementById("audio_subcaption");
   BODY = document.getElementsByTagName("body")[0];
@@ -944,11 +945,10 @@ function PlaylistClass()
   {
     if(audioPlayer.paused)
     {
-      playlistObj.play(true);
-    } else
-    {
-      playlistObj.pause();
+      return playlistObj.play(true);
     }
+    playlistObj.pause();
+    return audioPlayer.paused;
   }
   this.pause = function()
   {
@@ -978,10 +978,17 @@ function PlaylistClass()
             audioPlayer.currentTime = 0;
           }
         }
-        audioPlayer.play();
         this.setTitleAudioCaption(this.tracks[this.offset].beautifiedName);
         this.scrollTo(this.offset);
         this.previousId = this.tracks[this.offset].id;
+        if(audioPlayer.paused)
+        {
+          return audioPlayer.play().then(() => !audioPlayer.paused, error => {
+            // Pausing before the track is ready interrupts the pending play request.
+            if(error.name !== "AbortError") console.error(error);
+            return false;
+          });
+        }
       }
     } catch(exc)
     {
@@ -1033,7 +1040,8 @@ function PlaylistClass()
   }
   this.onplay = function(evt)
   {
-    playlistObj.play(true);
+    // A queued play event can arrive after a second Space press paused the player.
+    if(!audioPlayer.paused) playlistObj.play(true);
   }
   this.trackEnded = function(evt)
   {
@@ -1793,23 +1801,26 @@ function beautifySongName(filename)
   beautified = beautified.replace(/^[-~.] */, "");
   return beautified;
 }
-function handle_global_keydown(evt)
+async function handle_global_keydown(evt)
 {
-  // Let form controls handle their own key presses.
-  if(evt && evt.target && (evt.target.tagName == "INPUT" || evt.target.tagName == "BUTTON"))
-  {
-    return;
-  } else
-  {
-    if(evt.keyCode)
-    {
-      if(32 == evt.keyCode)
-      {
-        playlistObj.togglePlayPause();
-        evt.preventDefault()
-      }
-    }
-  }
+  if(evt.key !== " " || evt.defaultPrevented || evt.isComposing ||
+     evt.ctrlKey || evt.altKey || evt.metaKey || evt.shiftKey) return;
+
+  // Let editable fields and controls handle their own Space presses.
+  if(evt.target instanceof Element && (evt.target.isContentEditable ||
+     evt.target.closest("input, textarea, select, button, summary, audio, video"))) return;
+
+  evt.preventDefault();
+  if(evt.repeat) return;
+
+  const feedback = document.getElementById("playback_feedback");
+  for(const animation of feedback.getAnimations()) animation.cancel();
+
+  const wasPaused = audioPlayer.paused;
+  const changed = await playlistObj.togglePlayPause();
+  if(!changed || audioPlayer.paused === wasPaused) return;
+
+  feedback.classList.toggle("paused", audioPlayer.paused);
+  feedback.animate([{opacity: 1}, {opacity: 1, offset: 0.25}, {opacity: 0}], 800);
 }
 document.addEventListener("DOMContentLoaded", init);
-document.addEventListener("keypress", handle_global_keydown);
