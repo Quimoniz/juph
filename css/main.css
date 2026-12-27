@@ -197,6 +197,23 @@ body {
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
 }
+#playback_feedback {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 64vmin;
+  height: 64vmin;
+  z-index: 302;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  background-color: rgba(30, 42, 9, 0.88);
+  fill: #ffffff;
+}
+#playback_feedback.paused polygon,
+#playback_feedback:not(.paused) rect {
+  display: none;
+}
 .playlist {
   background-color: #d5edab;
   color: #1e2a09;

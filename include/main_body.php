@@ -26,3 +26,8 @@
 <a class="bugreport_link" target="_blank" href="http://resonanzkaska.de/bugreport/?subject=juph">Bugreport</a>
 </div>
 </footer>
+<svg id="playback_feedback" viewBox="0 0 100 100" aria-hidden="true">
+  <polygon points="34,20 82,50 34,80"/>
+  <rect x="28" y="22" width="16" height="56"/>
+  <rect x="56" y="22" width="16" height="56"/>
+</svg>

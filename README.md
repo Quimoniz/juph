@@ -19,6 +19,10 @@ While it relies heavily on Javascript (Frontend), PHP (Backend) and MySQL (Cachi
 
 **Note**: JUPH does not recognize separate users, it assumes that there is only one user who accesses the media files (albeit that one main user can be logged in with different browsers on different systems, each with their own separate `session playlist`)
 
+## Keyboard shortcut
+
+Press **Space** to play or pause the current track. A large play or pause symbol appears in the center of the screen and fades out in under a second. Space keeps its usual function in text fields, buttons and the audio controls.
+
 ## Overview
 
 ![Screen Shot](https://raw.githubusercontent.com/quimoniz/juph/master/juph-display.png)
