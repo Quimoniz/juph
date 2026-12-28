@@ -1,6 +1,8 @@
 /* vim: set syntax=javascript: */
 var searchField;
 var searchListWrapper;
+var searchSort = "";
+var latestTrackRequest;
 var audioPlayer;
 var audioCaption;
 var audioSubcaption;
@@ -1376,10 +1378,18 @@ function search_keyup(eventObj)
 function fetchPopular() { fetch_tracks("popular", "brief_all", 0); }
 function fetch_tracks(methodName, methodParam, offset)
 {
+  const request = {methodName, methodParam};
+  latestTrackRequest = request;
   var ajax = new XMLHttpRequest();
-  ajax.open("GET", "?ajax&" + encodeURIComponent(methodName) + "=" + encodeURIComponent(methodParam) + "&matching_offset=" + encodeURIComponent(offset));
+  let url = "?ajax&" + encodeURIComponent(methodName) + "=" + encodeURIComponent(methodParam) + "&matching_offset=" + encodeURIComponent(offset);
+  if(methodName === "matching_tracks" && searchSort)
+  {
+    url += "&sort=" + encodeURIComponent(searchSort);
+  }
+  ajax.open("GET", url);
   ajax.setRequestHeader("Accept", "application/json");
   ajax.addEventListener("load", function(param) {
+    if(request !== latestTrackRequest) return;
     console.log("Request for " + methodName + "=" + methodParam + " took " + (((new Date()).getTime() - param.target.requestSendedTime)/1000) + " seconds");
     process_matching_tracks(methodName, methodParam, param.target.responseText, param.target.requestSendedTime);
    });
@@ -1412,7 +1422,22 @@ function Tracklist(methodName, methodParam, tracklistJSON, requestSendedTime)
     const description = describeSearchResults(this.getMethod, this.getParam, this.matchCount);
     if(description)
     {
-      advancedCreateElement("div", wrapper, "search_list_description", undefined, description);
+      const header = advancedCreateElement("div", wrapper, "search_list_description", undefined, description);
+      if(this.getMethod === "matching_tracks")
+      {
+        const label = advancedCreateElement("label", header, undefined, undefined, " Sort by ");
+        const sort = advancedCreateElement("select", label);
+        sort.add(new Option("Default", ""));
+        sort.add(new Option("Length (shortest first)", "length_asc"));
+        sort.add(new Option("Length (longest first)", "length_desc"));
+        sort.value = searchSort;
+        sort.addEventListener("change", () => {
+          // The search field may have started another query since this list was rendered.
+          if(latestTrackRequest.methodName !== this.getMethod) return;
+          searchSort = sort.value;
+          fetch_tracks(this.getMethod, latestTrackRequest.methodParam, 0);
+        });
+      }
     }
     renderSearchPagination(wrapper, this);
     for(const track of this.tracks)
@@ -1796,7 +1821,7 @@ function beautifySongName(filename)
 function handle_global_keydown(evt)
 {
   // Let form controls handle their own key presses.
-  if(evt && evt.target && (evt.target.tagName == "INPUT" || evt.target.tagName == "BUTTON"))
+  if(evt && evt.target && evt.target.matches("input, button, select"))
   {
     return;
   } else

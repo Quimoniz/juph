@@ -328,7 +328,15 @@ if(isset($_GET['matching_tracks']))
                 $search_offset = 0;
             }
         }
-        $results = query_db($search_subject, 'all' , $AJAX_PAGE_LIMIT, $search_offset, true);
+        $sort = $_GET['sort'] ?? '';
+        if($sort === 'length_asc' || $sort === 'length_desc')
+        {
+            $order = array('length' => $sort === 'length_asc' ? 'ASC' : 'DESC', 'type' => 'DESC', 'id' => 'ASC');
+            $results = query_db($search_subject, 'all', $AJAX_PAGE_LIMIT, $search_offset, true, $order);
+        } else
+        {
+            $results = query_db($search_subject, 'all', $AJAX_PAGE_LIMIT, $search_offset, true);
+        }
         print_result_json($results);
     }
 } else if(isset($_GET['request_track']))
