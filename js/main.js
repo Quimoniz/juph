@@ -17,6 +17,7 @@ var currentTracklist = undefined;
 function init()
 {
   audioPlayer = document.getElementById("audio_player");
+  initSleepTimer();
   playlistWrapper = document.getElementById("playlist_wrapper");
   playlistObj = new PlaylistClass();
   playlistObj.assumePlaylist();
@@ -39,6 +40,37 @@ function init()
 
   //initialize Playlist with previous session's playlist
   playlistObj.fetchSessionPlaylist();
+}
+function initSleepTimer()
+{
+  var form = document.getElementById("sleep_timer");
+  var start = form.querySelector("button[type=submit]");
+  var cancel = form.querySelector("button[type=button]");
+  var status = form.querySelector("output");
+  var timer;
+
+  function resetTimer()
+  {
+    clearTimeout(timer);
+    start.textContent = "Start";
+    cancel.hidden = true;
+    status.value = "";
+  }
+
+  cancel.addEventListener("click", resetTimer);
+  form.addEventListener("submit", function(evt) {
+    evt.preventDefault();
+    resetTimer();
+    var delay = form.elements.minutes.valueAsNumber * 60000;
+    var end = new Date(Date.now() + delay);
+    status.value = "Pause at " + end.toLocaleTimeString();
+    start.textContent = "Restart";
+    cancel.hidden = false;
+    timer = setTimeout(function() {
+      resetTimer();
+      audioPlayer.pause();
+    }, delay);
+  });
 }
 var MultiPane = {
   wrapper: undefined,
