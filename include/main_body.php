@@ -7,6 +7,12 @@
 </div>
 <audio id="audio_player" controls>
 </audio>
+<form id="sleep_timer">
+  <label>Sleep timer <input type="number" min="1" max="1440" required value="30" name="minutes"> min</label>
+  <button type="submit">Start</button>
+  <button type="button" hidden>Cancel</button>
+  <output></output>
+</form>
 <div id="playlist_wrapper">
 </div>
 </div>
