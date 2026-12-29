@@ -8,6 +8,7 @@ Makes a folder of media files (MP3, OGG, MPA, FLAC) accessible through a browser
 
 While it relies heavily on Javascript (Frontend), PHP (Backend) and MySQL (Caching of it's Database), it provides functionality to:
 - Aggregate songs into `Playlists`
+- Use `History` to look up the last 50 tracks played since the page loaded, even on shuffle
 - Listen to Online Radio Streams
 - Keeping track of `Tags` for each song[^1]
 - Edit MP3-Meta-Tags (using the `getid3` php library)[^2]

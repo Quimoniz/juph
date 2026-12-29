@@ -356,6 +356,27 @@ body {
   font-weight: bold;
   cursor: pointer;
 }
+.history_list {
+  margin: 0;
+  padding: 0 0.5rem;
+  color: #1e2a09;
+}
+.history_list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.65rem 0.25rem;
+  overflow-wrap: anywhere;
+}
+.history_list li + li {
+  border-top: 1px solid #94a970;
+}
+.history_list time {
+  flex-shrink: 0;
+  color: #3c5412;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
 .download_form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -640,6 +661,9 @@ body {
   .options_wrapper {
     flex-direction: row;
     flex-wrap: wrap;
+  }
+  .options_button {
+    font-size: 0.875rem;
   }
   #juff_img {
     max-height: 7rem;

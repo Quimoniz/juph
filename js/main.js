@@ -36,6 +36,7 @@ function init()
   MultiPane.registerPopulator("Menu", MenuPane);
   MultiPane.registerPopulator("Radio", RadioPane);
   MultiPane.registerPopulator("DL", DownloadPane);
+  MultiPane.registerPopulator("History", HistoryPane);
 
   //initialize Playlist with previous session's playlist
   playlistObj.fetchSessionPlaylist();
@@ -267,6 +268,41 @@ function RadioPane()
         audioPlayer.play();
       });
   };
+}
+
+function HistoryPane()
+{
+  this.title = "Recently played tracks";
+  const wrapper = document.createElement("div");
+  const status = advancedCreateElement("p", wrapper, "search_list_description", undefined, "No tracks played in this tab yet.");
+  const list = advancedCreateElement("ol", wrapper, "history_list");
+  const limit = 50;
+  let lastTrack;
+
+  this.init = function(parentEle) {
+    parentEle.appendChild(wrapper);
+  };
+
+  // A track can emit "playing" again after a pause, seek or buffering delay.
+  audioPlayer.addEventListener("ended", () => { lastTrack = undefined; });
+  audioPlayer.addEventListener("emptied", () => { lastTrack = undefined; });
+  audioPlayer.addEventListener("playing", () => {
+    const track = playlistObj.tracks[playlistObj.offset];
+    if(!track || track === lastTrack || !audioPlayer.currentSrc) return;
+    // The radio pane shares the audio element without changing the playlist.
+    if(new URL(audioPlayer.currentSrc).searchParams.get("request_track") !== String(track.id)) return;
+
+    lastTrack = track;
+    const started = new Date();
+    const entry = document.createElement("li");
+    const time = advancedCreateElement("time", entry, undefined, undefined, started.toLocaleTimeString());
+    time.dateTime = started.toISOString();
+    time.title = started.toLocaleString();
+    advancedCreateElement("span", entry, undefined, undefined, track.beautifiedName || basename(track.name));
+    list.prepend(entry);
+    if(list.childElementCount > limit) list.lastElementChild.remove();
+    status.textContent = "Recently played in this tab, newest first";
+  });
 }
 
 function DownloadPane()
